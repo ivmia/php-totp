@@ -19,6 +19,8 @@ final class Totp
     public const STEP = 30;
     public const DIGITS = 6;
 
+    private const RECOVERY_LENGTH = 10;
+
     /** A fresh secret: 20 random bytes, base32 encoded (32 characters). */
     public static function secret(): string
     {
@@ -91,7 +93,7 @@ final class Totp
         $out = [];
         for ($i = 0; $i < $count; $i++) {
             $raw = '';
-            for ($j = 0; $j < 10; $j++) {
+            for ($j = 0; $j < self::RECOVERY_LENGTH; $j++) {
                 $raw .= $alphabet[random_int(0, strlen($alphabet) - 1)];
             }
             $out[] = substr($raw, 0, 5) . '-' . substr($raw, 5);
@@ -100,14 +102,56 @@ final class Totp
     }
 
     /**
-     * Hash of a recovery code for storage. Only hashes are kept; compare with
-     * hash_equals(). $pepper is an application-wide constant that keeps a
-     * leaked hash list from being matched against another application's.
+     * Salted password hashes of the recovery codes, ready to store. Recovery
+     * codes are short enough to be guessed offline, so they get the same
+     * treatment as a password.
+     *
+     * @param  string[] $codes
+     * @return string[]
+     */
+    public static function recoveryStore(array $codes): array
+    {
+        return array_values(array_map(
+            static fn (string $code): string => password_hash(self::recoveryNormal($code), PASSWORD_DEFAULT),
+            $codes
+        ));
+    }
+
+    /**
+     * The index of the stored hash that matches the typed code, or null.
+     * Remove that entry before letting the user in: each code works once.
+     *
+     * @param array<int, string> $hashes
+     */
+    public static function recoveryFind(string $code, array $hashes): ?int
+    {
+        $code = self::recoveryNormal($code);
+        if (strlen($code) !== self::RECOVERY_LENGTH) {
+            return null;
+        }
+        foreach ($hashes as $index => $hash) {
+            if (password_verify($code, $hash)) {
+                return $index;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Unsalted SHA-256 of a recovery code.
+     *
+     * @deprecated since 1.1, use recoveryStore() and recoveryFind(). Kept so
+     *             codes stored by 1.0 can still be checked.
      */
     public static function recoveryHash(string $code, string $pepper = ''): string
     {
-        $code = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $code) ?? '');
-        return hash('sha256', $pepper . '|' . $code);
+        return hash('sha256', $pepper . '|' . self::recoveryNormal($code));
+    }
+
+    /** Upper case, without the dash or any spaces the user typed. */
+    private static function recoveryNormal(string $code): string
+    {
+        return strtoupper(preg_replace('/[^A-Za-z0-9]/', '', $code) ?? '');
     }
 
     private static function at(string $secret, int $counter): string

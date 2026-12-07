@@ -75,5 +75,15 @@ $check('recovery codes unique', count(array_unique($codes)) === 8);
 $check('recovery hash ignores dash and case', Totp::recoveryHash(strtolower($codes[0]), 'p') === Totp::recoveryHash(str_replace('-', '', $codes[0]), 'p'));
 $check('recovery hash depends on pepper', Totp::recoveryHash($codes[0], 'a') !== Totp::recoveryHash($codes[0], 'b'));
 
+$stored = Totp::recoveryStore($codes);
+$check('stored hashes are salted', count(array_unique(Totp::recoveryStore([$codes[0], $codes[0]]))) === 2);
+$check('stored hashes do not contain the code', !str_contains(implode($stored), str_replace('-', '', $codes[0])));
+$check('recovery code is found', Totp::recoveryFind($codes[3], $stored) === 3);
+$check('recovery lookup ignores dash, spaces and case', Totp::recoveryFind(' ' . strtolower(str_replace('-', ' ', $codes[5])), $stored) === 5);
+unset($stored[3]);
+$check('used recovery code is gone', Totp::recoveryFind($codes[3], $stored) === null);
+$check('other codes still match after one is used', Totp::recoveryFind($codes[4], $stored) === 4);
+$check('empty recovery code never matches', Totp::recoveryFind('', Totp::recoveryStore([''])) === null);
+
 echo PHP_EOL . ($failures === 0 ? 'All tests passed.' : "$failures test(s) failed.") . PHP_EOL;
 exit($failures === 0 ? 0 : 1);
