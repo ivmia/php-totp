@@ -4,7 +4,11 @@
     "type": "library",
     "license": "MIT",
     "keywords": ["totp", "2fa", "two-factor", "otp", "rfc6238", "authenticator"],
-    "homepage": "https://github.com/ivmia/php-totp",
+    "homepage": "https://www.ivmia.com",
+    "support": {
+        "issues": "https://github.com/ivmia/php-totp/issues",
+        "source": "https://github.com/ivmia/php-totp"
+    },
     "authors": [
         { "name": "Ivmia Teknoloji", "homepage": "https://www.ivmia.com" }
     ],

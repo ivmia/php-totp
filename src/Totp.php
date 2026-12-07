@@ -47,6 +47,10 @@ final class Totp
         if (strlen($code) !== self::DIGITS) {
             return null;
         }
+        // An empty or unreadable secret would make every code predictable.
+        if (self::base32Decode($secret) === '') {
+            return null;
+        }
         $now = intdiv($time ?? time(), self::STEP);
         for ($d = -$window; $d <= $window; $d++) {
             $counter = $now + $d;

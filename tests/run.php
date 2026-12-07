@@ -59,6 +59,10 @@ $check('verify tolerates "123 456" formatting', Totp::verify($s, substr_replace(
 $check('verify rejects wrong length', Totp::verify($s, '12345', 0, 1, $now) === null);
 $check('verify rejects wrong code', Totp::verify($s, '000000', 0, 1, $now) === null || Totp::code($s, $now) === '000000');
 
+// verify: an account without a secret never passes
+$check('verify rejects empty secret', Totp::verify('', Totp::code('', $now), 0, 1, $now) === null);
+$check('verify rejects unreadable secret', Totp::verify('0189', Totp::code('0189', $now), 0, 1, $now) === null);
+
 // uri
 $uri = Totp::uri($s, 'alice@example.com', 'Example Corp');
 $check('uri has issuer and secret', str_starts_with($uri, 'otpauth://totp/Example%20Corp%3Aalice%40example.com?secret=' . $s . '&issuer=Example%20Corp'));
